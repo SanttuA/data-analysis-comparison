@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "energy-forecast-benchmark"
+version = "0.1.0"
+description = "Benchmark Darts, Prophet, LightGBM, and Amazon Chronos-2 on energy load forecasting with Meteostat weather covariates."
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+  "jinja2>=3.1",
+  "matplotlib>=3.7",
+  "meteostat>=1.6,<2",
+  "numpy>=1.24",
+  "pandas>=2.0",
+  "pyarrow>=12",
+  "pyyaml>=6.0",
+  "seaborn>=0.13",
+]
+
+[project.optional-dependencies]
+models = [
+  "chronos-forecasting>=2.2",
+  "lightgbm>=4.0",
+  "prophet>=1.1",
+  "pytorch-lightning>=2.0",
+  "torch>=2.1",
+  "transformers>=4.40",
+  "u8darts[notorch]>=0.30",
+]
+dev = [
+  "nbformat>=5.9",
+  "pytest>=8.0",
+]
+
+[project.scripts]
+energy-benchmark = "energy_benchmark.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/energy_benchmark"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100

@@ -1,0 +1,162 @@
+project:
+  name: energy-forecast-benchmark
+  timezone: America/New_York
+
+paths:
+  raw_energy_dir: data/raw/energy
+  processed_dir: data/processed
+  weather_cache_dir: data/cache/weather
+  results_dir: results
+  reports_dir: reports
+
+energy:
+  include_unknown_series: false
+  interpolation_limit_hours: 3
+  expected_frequency: h
+
+series_locations:
+  AEP:
+    include: true
+    city: Columbus, OH
+    latitude: 39.9612
+    longitude: -82.9988
+  COMED:
+    include: true
+    city: Chicago, IL
+    latitude: 41.8781
+    longitude: -87.6298
+  DAYTON:
+    include: true
+    city: Dayton, OH
+    latitude: 39.7589
+    longitude: -84.1916
+  DEOK:
+    include: true
+    city: Cincinnati, OH
+    latitude: 39.1031
+    longitude: -84.5120
+  DOM:
+    include: true
+    city: Richmond, VA
+    latitude: 37.5407
+    longitude: -77.4360
+  DUQ:
+    include: true
+    city: Pittsburgh, PA
+    latitude: 40.4406
+    longitude: -79.9959
+  EKPC:
+    include: true
+    city: Lexington, KY
+    latitude: 38.0406
+    longitude: -84.5037
+  FE:
+    include: true
+    city: Akron, OH
+    latitude: 41.0814
+    longitude: -81.5190
+  NI:
+    include: true
+    city: Fort Wayne, IN
+    latitude: 41.0793
+    longitude: -85.1394
+  PJME:
+    include: true
+    city: Philadelphia, PA
+    latitude: 39.9526
+    longitude: -75.1652
+  PJMW:
+    include: true
+    city: Pittsburgh, PA
+    latitude: 40.4406
+    longitude: -79.9959
+  PJM_Load:
+    include: false
+    aggregate: true
+    city: PJM aggregate
+    latitude: 39.9526
+    longitude: -75.1652
+
+weather:
+  required: false
+  provider: Meteostat
+  variables:
+    - temp_c
+    - dwpt_c
+    - rhum_pct
+    - prcp_mm
+    - snow_mm
+    - wdir_deg
+    - wspd_kmh
+    - wpgt_kmh
+    - pres_hpa
+    - tsun_min
+    - coco
+
+features:
+  feature_sets:
+    - calendar_only
+    - weather_observed
+  calendar_columns:
+    - hour
+    - dayofweek
+    - month
+    - dayofyear
+    - is_weekend
+
+evaluation:
+  horizons_hours: [24, 168]
+  n_folds: 3
+  fold_spacing_hours: 168
+  min_train_hours: 8760
+  seasonal_period_hours: 168
+
+benchmark:
+  models:
+    - seasonal_naive
+    - darts_prophet
+    - darts_lightgbm
+    - chronos2
+  feature_sets:
+    - calendar_only
+    - weather_observed
+  smoke:
+    series_limit: 2
+    horizons_hours: [24]
+    n_folds: 1
+    models:
+      - seasonal_naive
+
+models:
+  seasonal_naive:
+    seasonality_hours: 168
+  darts_prophet:
+    changepoint_prior_scale: [0.01, 0.05, 0.1]
+    yearly_seasonality: auto
+    weekly_seasonality: true
+    daily_seasonality: true
+  darts_lightgbm:
+    lags: [-1, -2, -24, -48, -168]
+    lags_future_covariates: [0]
+    output_chunk_length: 24
+    random_state: 42
+    tuning:
+      num_leaves: [31, 63]
+      learning_rate: [0.03, 0.1]
+      n_estimators: [300, 800]
+  chronos2:
+    model_id: amazon/chronos-2
+    device_map: auto
+    context_lengths: [672, 1344]
+    quantile_levels: [0.1, 0.5, 0.9]
+
+report:
+  title: Energy Forecasting Tool Benchmark
+  generated_by: energy-benchmark
+  source_links:
+    Kaggle Hourly Energy Consumption: https://www.kaggle.com/datasets/robikscube/hourly-energy-consumption
+    Meteostat Python: https://dev.meteostat.net/python/
+    Darts: https://unit8co.github.io/darts/
+    Prophet: https://facebook.github.io/prophet/
+    LightGBM: https://lightgbm.readthedocs.io/
+    Amazon Chronos: https://github.com/amazon-science/chronos-forecasting
